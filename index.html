@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AN-SCI-EVO Hybrid Inverter Settings Advisor</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #0b1220;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --border: #334155;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 16px;
+    }
+    .container { max-width: 1050px; margin: 0 auto; }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 18px 20px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 16px;
+    }
+    header h1 { font-size: 1.3rem; color: var(--accent); }
+    header p { font-size: 0.85rem; color: var(--muted); }
+    .btn {
+      background: var(--accent);
+      color: #0f172a;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+    .btn:hover { opacity: 0.9; }
+    .btn-secondary {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-success { background: var(--accent-2); color: #052e16; }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .tab-btn {
+      background: var(--card);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 10px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+    .tab-btn.active {
+      background: var(--accent);
+      color: #0f172a;
+      border-color: var(--accent);
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+    .card h2 { font-size: 1.05rem; margin-bottom: 12px; color: var(--text); }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+    label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 4px; }
+    select, input[type="number"], input[type="text"] {
+      width: 100%;
+      padding: 9px 10px;
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.9rem;
+    }
+    .hidden { display: none; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+    .callout {
+      background: rgba(245, 158, 11, 0.12);
+      border-left: 4px solid var(--warn);
+      padding: 12px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      margin-top: 12px;
+    }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.88rem; }
+    th, td {
+      text-align: left;
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th { color: var(--accent); font-size: 0.8rem; text-transform: uppercase; }
+    .code-badge {
+      display: inline-block;
+      background: var(--card-2);
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-family: monospace;
+    }
+    .val-badge {
+      display: inline-block;
+      background: rgba(34, 197, 94, 0.15);
+      color: #4ade80;
+      border: 1px solid rgba(34, 197, 94, 0.4);
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-family: monospace;
+    }
+    .backup-box {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+    .stat {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      padding: 14px;
+      border-radius: 10px;
+      text-align: center;
+    }
+    .stat .num { font-size: 1.5rem; font-weight: 700; color: var(--accent-2); }
+    .stat .lbl { font-size: 0.8rem; color: var(--muted); }
+    @media print {
+      body { background: #fff; color: #000; }
+      header, .tabs, .actions, .no-print { display: none !important; }
+      .card { background: #fff; border: 1px solid #ccc; }
+      th, td { border-color: #ddd; color: #000; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1 id="appTitle">AN-SCI-EVO Hybrid Inverter Settings Advisor</h1>
+        <p id="appSub">3.6KW / 4.2KW / 6.2KW User Manual (2025-07-02) based interactive configurator</p>
+      </div>
+      <div class="actions" style="margin-top:0">
+        <button class="btn btn-secondary" id="langToggle" onclick="toggleLang()">සිංහල</button>
+      </div>
+    </header>
+
+    <div class="tabs">
+      <button class="tab-btn active" onclick="showTab('wizard', this)" id="tabWizard">Settings Advisor</button>
+      <button class="tab-btn" onclick="showTab('faults', this)" id="tabFaults">Fault & Warning Codes</button>
+      <button class="tab-btn" onclick="showTab('backup', this)" id="tabBackup">Backup Time Calculator</button>
+    </div>
+
+    <!-- TAB 1: SETTINGS WIZARD -->
+    <section id="wizard">
+      <div class="card">
+        <h2 id="reqHeading">1. Your System Requirements</h2>
+        <div class="grid">
+          <div>
+            <label for="model" id="lblModel">Inverter Model</label>
+            <select id="model" onchange="updateSettings()">
+              <option value="3.6KW">3.6KW (24VDC)</option>
+              <option value="4.2KW" selected>4.2KW (24VDC)</option>
+              <option value="6.2KW">6.2KW (48VDC)</option>
+            </select>
+          </div>
+          <div>
+            <label for="batteryType" id="lblBattType">Battery Type</label>
+            <select id="batteryType" onchange="updateSettings()">
+              <option value="AGM">AGM / Sealed Lead Acid</option>
+              <option value="FLD">Flooded Lead Acid</option>
+              <option value="USE">User-Defined (USE)</option>
+              <option value="LIB">Lithium (No BMS Comm - LIB)</option>
+              <option value="LIB-485">Lithium (With BMS RS485 - LIB-485)</option>
+            </select>
+          </div>
+          <div id="bmsProtoWrap" class="hidden">
+            <label for="bmsProto" id="lblBmsProto">BMS Protocol (Program 43)</label>
+            <select id="bmsProto" onchange="updateSettings()">
+              <option value="PYL">PYLON (Default)</option>
+              <option value="PAC">PACE</option>
+            </select>
+          </div>
+          <div>
+            <label for="batteryAh" id="lblBattAh">Battery Capacity (Ah)</label>
+            <input type="number" id="batteryAh" value="100" min="50" max="1000" step="10" oninput="updateSettings()" />
+          </div>
+          <div>
+            <label for="outputPriority" id="lblOutPrio">Output Source Priority Goal</label>
+            <select id="outputPriority" onchange="updateSettings()">
+              <option value="SBU">Maximize Solar & Battery (SBU)</option>
+              <option value="SOL">Solar First, then Grid (SOL)</option>
+              <option value="SUB">Utility First / Backup Only (USB)</option>
+              <option value="MKS">Solar + Grid together, Battery Backup (MKS)</option>
+            </select>
+          </div>
+          <div>
+            <label for="acRange" id="lblAcRange">Connected Loads Type</label>
+            <select id="acRange" onchange="updateSettings()">
+              <option value="APL">Home Appliances (90–280VAC)</option>
+              <option value="UPS">Computers / Sensitive Electronics (170–280VAC)</option>
+            </select>
+          </div>
+          <div>
+            <label for="chargerPrio" id="lblChgPrio">Charger Source Priority</label>
+            <select id="chargerPrio" onchange="updateSettings()">
+              <option value="SNU">Solar + Utility Together (SNU)</option>
+              <option value="CSO">Solar First (CSO)</option>
+              <option value="OSO">Only Solar (OSO)</option>
+            </select>
+          </div>
+          <div>
+            <label for="gridTie" id="lblGridTie">Grid-Tie Feed-in</label>
+            <select id="gridTie" onchange="updateSettings()">
+              <option value="OFF">Off-Grid Mode Only (OFF)</option>
+              <option value="HYB">Hybrid / Feed Excess to Grid</option>
+            </select>
+          </div>
+          <div>
+            <label for="dualOut" id="lblDualOut">Dual Output (2nd Load)</label>
+            <select id="dualOut" onchange="updateSettings()">
+              <option value="L2F">Disable Dual Output</option>
+              <option value="L2O">Enable Dual Output</option>
+            </select>
+          </div>
+          <div>
+            <label for="alarmBeep" id="lblAlarm">Alarms & Beeps</label>
+            <select id="alarmBeep" onchange="updateSettings()">
+              <option value="ON">Enabled (Recommended)</option>
+              <option value="OFF">Muted / Silent</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="bmsNotice" class="callout hidden">
+          <strong>LIB-485 RJ45 Pinout Notice:</strong> Use Pins <b>1 & 8 (RS485B)</b> and <b>2 & 7 (RS485A)</b> (Pins 3, 4, 5, 6 = NG; Baud rate: 9600). In LIB-485 mode, Programs 12, 13, and 29 switch to SOC percentage (%) and max charging current cannot be manually modified.
+        </div>
+
+        <div class="actions no-print">
+          <button class="btn btn-success" onclick="copySummary()" id="btnCopy">Copy Settings Summary</button>
+          <button class="btn btn-secondary" onclick="window.print()" id="btnPrint">Print / Save PDF</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 id="resHeading">2. Recommended LCD Program Settings</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Prog</th>
+              <th>Setting Name</th>
+              <th>Suggested Value</th>
+              <th>Notes / Explanation</th>
+            </tr>
+          </thead>
+          <tbody id="settingsBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 2: FAULT & WARNING CODES -->
+    <section id="faults" class="hidden">
+      <div class="card">
+        <h2>Fault, Warning & Lithium BMS Code Lookup</h2>
+        <div class="grid" style="margin-bottom:10px">
+          <div>
+            <label for="faultSearch">Search Code or Description</label>
+            <input type="text" id="faultSearch" placeholder="e.g., 07, 51, 21, overload, fan..." oninput="renderFaults()" />
+          </div>
+          <div>
+            <label for="faultCat">Filter Category</label>
+            <select id="faultCat" onchange="renderFaults()">
+              <option value="ALL">All Codes</option>
+              <option value="FAULT">Inverter Faults</option>
+              <option value="WARN">Inverter Warnings</option>
+              <option value="BMS">Lithium BMS Alarms/Faults</option>
+            </select>
+          </div>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Code</th>
+              <th>Type</th>
+              <th>Meaning / Event</th>
+              <th>Action / Fix</th>
+            </tr>
+          </thead>
+          <tbody id="faultsBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 3: BACKUP TIME CALCULATOR -->
+    <section id="backup" class="hidden">
+      <div class="card">
+        <h2>Approximate Backup Time Calculator (from Manual Appendix)</h2>
+        <div class="grid">
+          <div>
+            <label for="bkModel">Inverter System</label>
+            <select id="bkModel" onchange="calcBackup()">
+              <option value="24V">3.6KW / 4.2KW (24VDC)</option>
+              <option value="48V">6.2KW (48VDC)</option>
+            </select>
+          </div>
+          <div>
+            <label for="bkAh">Battery Bank (Ah)</label>
+            <select id="bkAh" onchange="calcBackup()">
+              <option value="100">100Ah</option>
+              <option value="200">200Ah</option>
+            </select>
+          </div>
+          <div>
+            <label for="bkLoad">Load Power (Watts)</label>
+            <input type="number" id="bkLoad" value="1000" min="100" max="6200" step="100" oninput="calcBackup()" />
+          </div>
+        </div>
+        <div class="backup-box">
+          <div class="stat">
+            <div class="num" id="bkMinutes">--</div>
+            <div class="lbl">Estimated Minutes</div>
+          </div>
+          <div class="stat">
+            <div class="num" id="bkHours">--</div>
+            <div class="lbl">Estimated Hours</div>
+          </div>
+        </div>
+        <p style="font-size:0.8rem;color:var(--muted);margin-top:10px;">
+          Note: Values are interpolated from the user manual's Appendix table. Actual backup time varies with battery age, type, and condition.
+        </p>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    let lang = "en";
+    const i18n = {
+      en: {
+        title: "AN-SCI-EVO Hybrid Inverter Settings Advisor",
+        sub: "3.6KW / 4.2KW / 6.2KW User Manual (2025-07-02) based interactive configurator",
+        langBtn: "සිංහල",
+        tabWizard: "Settings Advisor",
+        tabFaults: "Fault & Warning Codes",
+        tabBackup: "Backup Time Calculator",
+        reqHeading: "1. Your System Requirements",
+        resHeading: "2. Recommended LCD Program Settings",
+        btnCopy: "Copy Settings Summary",
+        btnPrint: "Print / Save PDF"
+      },
+      si: {
+        title: "AN-SCI-EVO Hybrid Inverter Settings Advisor",
+        sub: "3.6KW / 4.2KW / 6.2KW User Manual (2025-07-02) මත පදනම් වූ Settings උපදේශකය",
+        langBtn: "English",
+        tabWizard: "Settings උපදේශකය",
+        tabFaults: "Fault සහ Warning කේත",
+        tabBackup: "Backup කාලය ගණනය",
+        reqHeading: "1. ඔබේ පද්ධතියේ අවශ්‍යතා තෝරන්න",
+        resHeading: "2. නිර්දේශිත LCD Program Settings",
+        btnCopy: "Settings Summary එක Copy කරන්න",
+        btnPrint: "Print / PDF ලෙස Save කරන්න"
+      }
+    };
+
+    function toggleLang() {
+      lang = lang === "en" ? "si" : "en";
+      const t = i18n[lang];
+      document.getElementById("appTitle").textContent = t.title;
+      document.getElementById("appSub").textContent = t.sub;
+      document.getElementById("langToggle").textContent = t.langBtn;
+      document.getElementById("tabWizard").textContent = t.tabWizard;
+      document.getElementById("tabFaults").textContent = t.tabFaults;
+      document.getElementById("tabBackup").textContent = t.tabBackup;
+      document.getElementById("reqHeading").textContent = t.reqHeading;
+      document.getElementById("resHeading").textContent = t.resHeading;
+      document.getElementById("btnCopy").textContent = t.btnCopy;
+      document.getElementById("btnPrint").textContent = t.btnPrint;
+    }
+
+    function showTab(id, btn) {
+      ["wizard", "faults", "backup"].forEach(t => document.getElementById(t).classList.add("hidden"));
+      document.getElementById(id).classList.remove("hidden");
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+    }
+
+    let lastRows = [];
+
+    function updateSettings() {
+      const model = document.getElementById("model").value;
+      const is48V = model === "6.2KW";
+      const battType = document.getElementById("batteryType").value;
+      const bmsProto = document.getElementById("bmsProto").value;
+      const ah = Math.max(50, Number(document.getElementById("batteryAh").value) || 100);
+      const outPrio = document.getElementById("outputPriority").value;
+      const acRange = document.getElementById("acRange").value;
+      const chgPrio = document.getElementById("chargerPrio").value;
+      const gridTie = document.getElementById("gridTie").value;
+      const dualOut = document.getElementById("dualOut").value;
+      const alarmBeep = document.getElementById("alarmBeep").value;
+
+      document.getElementById("bmsProtoWrap").classList.toggle("hidden", battType !== "LIB-485");
+      document.getElementById("bmsNotice").classList.toggle("hidden", battType !== "LIB-485");
+
+      // Safe charge current heuristic (~0.2C rounded to nearest 10A, capped at 120A max)
+      const totalChg = Math.min(120, Math.max(10, Math.round((ah * 0.2) / 10) * 10));
+      const acChg = Math.min(100, Math.max(10, Math.min(30, totalChg)));
+
+      const rows = [
+        ["01", "Output source priority", outPrio, outPrio === "SBU" ? "Solar > Battery > Utility" : outPrio === "SOL" ? "Solar > Utility > Battery" : outPrio === "MKS" ? "Solar + Utility, Battery backup" : "Utility first (USB)"],
+        ["02", "Max total charging current", battType === "LIB-485" ? "BMS Controlled" : `${totalChg}A`, "Combined Solar + AC max charge current (10A–120A)."],
+        ["03", "AC input voltage range", acRange, acRange === "UPS" ? "170–280VAC (faster 10ms transfer for PCs)" : "90–280VAC (20ms transfer for home appliances)"],
+        ["05", "Battery type", battType, battType === "LIB-485" ? "Lithium with RS485 BMS communication" : battType === "USE" ? "Allows custom voltages in 26, 27, 29" : "Standard battery profile"],
+        ["06", "Auto restart on overload", "LFE (Enable)", "Recommended unless frequent overload trips occur."],
+        ["07", "Auto restart on over-temp", "EFE (Enable)", "Automatically restarts once cooled down."],
+        ["09", "Output frequency", "50Hz", "Standard Sri Lanka grid frequency."],
+        ["10", "Output voltage", "230V", "Standard nominal AC output voltage."],
+        ["11", "Max utility charging current", `${acChg}A`, "Default 30A (max 100A)."],
+        ["12", "Back to utility point", battType === "LIB-485" ? "20% (or 50%)" : (is48V ? "46V" : "23.0V"), "Switch to grid when battery drops to this level in SBU mode."],
+        ["13", "Back to battery point", battType === "LIB-485" ? "95%" : (is48V ? "54V" : "27.0V"), "Return to battery mode after recharging to this level."],
+        ["16", "Charger source priority", chgPrio, chgPrio === "SNU" ? "Solar & Utility together" : chgPrio === "CSO" ? "Solar first, Utility when no solar" : "Only Solar charges battery"],
+        ["18", "Alarm control", alarmBeep === "ON" ? "bON" : "bOF", "Enable or mute inverter audible alarms."],
+        ["22", "Beep on primary source loss", alarmBeep === "ON" ? "AON" : "AOF", "Beep when AC grid disconnects."],
+        ["23", "Overload bypass", "bYE (Enable)", "Transfers to grid automatically if overload occurs on battery."],
+        ["25", "Record fault code", "FEN (Enable)", "Keep enabled for diagnostics."],
+      ];
+
+      if (battType === "USE" || battType === "FLD") {
+        rows.push(
+          ["26", "Bulk charging voltage", is48V ? (battType === "FLD" ? "58.4V" : "56.4V") : (battType === "FLD" ? "29.2V" : "28.2V"), "C.V. absorption charging voltage."],
+          ["27", "Float charging voltage", is48V ? "54.0V" : "27.0V", "Maintenance voltage after full charge."],
+          ["29", "Low DC cut-off voltage", is48V ? "42.0V" : "21.0V", "Adjust per battery manufacturer spec."],
+          ["30", "Battery equalization", battType === "FLD" ? "EEN (Enable)" : "EdS (Disable)", "Only enable for Flooded lead-acid batteries."],
+          ["31", "Equalization voltage", is48V ? "58.4V" : "29.2V", "Applied every 30 days (Prog 35) for 60 min (Prog 33)."]
+        );
+      } else if (battType === "LIB-485") {
+        rows.push(
+          ["29", "Low SOC shutdown", "20%", "Range: 5%–30% in LIB-485 mode."],
+          ["43", "Lithium BMS protocol", bmsProto, bmsProto === "PYL" ? "PYLON protocol (Default)" : "PACE protocol"]
+        );
+      }
+
+      rows.push(
+        ["37", "Grid-tie operation", gridTie === "HYB" ? "HYB (Hybrid)" : "OFF (Off-grid)", gridTie === "HYB" ? "Feed excess solar power to grid." : "No grid feed-in."],
+        ["41", "Dual output (2nd load)", dualOut === "L2O" ? "L2O (Enable)" : "L2F (Disable)", "Separates main & secondary load channels."],
+        ["44", "Delayed grid access", "ENA (Enable)", "Default safety delay on grid reconnection."]
+      );
+
+      if (dualOut === "L2O") {
+        rows.push(
+          ["42", "Dual output cut-off point", battType === "LIB-485" ? "50%" : (is48V ? "44.0V" : "22.0V"), "Disconnects main output below this threshold."],
+          ["45", "Max 2nd load power", "50%", "Adjustable between 20% and 70% of rated power."]
+        );
+      }
+
+      lastRows = rows;
+      const tbody = document.getElementById("settingsBody");
+      tbody.innerHTML = rows.map(r => `
+        <tr>
+          <td><span class="code-badge">${r[0]}</span></td>
+          <td>${r[1]}</td>
+          <td><span class="val-badge">${r[2]}</span></td>
+          <td style="color:var(--muted)">${r[3]}</td>
+        </tr>
+      `).join("");
+    }
+
+    function copySummary() {
+      const model = document.getElementById("model").value;
+      const lines = [`AN-SCI-EVO (${model}) Recommended Settings:`];
+      lastRows.forEach(r => lines.push(`Prog ${r[0]} (${r[1]}): ${r[2]} - ${r[3]}`));
+      navigator.clipboard.writeText(lines.join("\n")).then(() => alert("Settings copied to clipboard!"));
+    }
+
+    const faultData = [
+      ["01", "FAULT", "Fan is locked when inverter is off", "Check fan obstruction or replace fan."],
+      ["02", "FAULT", "Over temperature", "Check airflow, clean anti-dust kit, reduce ambient temp."],
+      ["03", "FAULT", "Battery voltage is too high", "Check battery specs and quantity; inspect charger."],
+      ["04", "FAULT", "Battery voltage is too low", "Recharge or replace battery."],
+      ["05", "FAULT", "Output short circuit / internal over-temp", "Disconnect abnormal load and inspect output wiring."],
+      ["06", "FAULT", "Output voltage is too high", "Reduce load; contact service center if persistent."],
+      ["07", "FAULT", "Overload time out", "Reduce connected load immediately."],
+      ["08/09/53/57", "FAULT", "Bus / soft start / current sensor failed", "Internal component fault — return to service center."],
+      ["51", "FAULT", "Over current or surge", "Restart unit; reduce heavy motor surge loads."],
+      ["52", "FAULT", "Bus voltage is too low", "Restart unit; check battery/PV supply."],
+      ["55", "FAULT", "Over DC voltage in AC output", "Restart unit; contact service center if repeated."],
+      ["58", "FAULT", "Output voltage is too low", "Reduce load; contact service center if persistent."],
+      ["59", "FAULT", "PV voltage is over limitation (>500Vdc)", "Immediately reduce series PV panels."],
+      ["01", "WARN", "Fan locked while inverter is on", "Beep 3x/sec — clean or replace fan."],
+      ["03", "WARN", "Battery is over-charged", "Check Prog 26/27 settings and battery condition."],
+      ["04", "WARN", "Low battery", "Reduce load or recharge battery."],
+      ["07", "WARN", "Overload warning", "Reduce load to avoid Fault 07 shutdown."],
+      ["15", "WARN", "PV energy is low", "Normal during low sunlight / cloudy weather."],
+      ["E9", "WARN", "Battery equalization active", "Normal equalization cycle in progress."],
+      ["bP", "WARN", "Battery is not connected", "Check battery breaker, fuse, and cabling."],
+      ["21/22", "BMS", "Battery cell over/under voltage", "Check BMS cell balance and charging settings."],
+      ["23/24", "BMS", "Battery pack over/under voltage", "Verify pack voltage and charger limits."],
+      ["25/26", "BMS", "Charging/Discharging over current", "Reduce load or charging current."],
+      ["27-30", "BMS", "Cell over/under temperature", "Improve ventilation and operating temperature."],
+      ["44/45", "BMS", "Cell voltage/temperature imbalance", "Allow BMS balancing cycle; check battery health."],
+      ["46/61", "BMS", "BMS communication failure", "Verify RJ45 pinout (1/8 RS485B, 2/7 RS485A) & Prog 43."]
+    ];
+
+    function renderFaults() {
+      const q = document.getElementById("faultSearch").value.toLowerCase();
+      const cat = document.getElementById("faultCat").value;
+      const filtered = faultData.filter(f =>
+        (cat === "ALL" || f[1] === cat) &&
+        (f[0].toLowerCase().includes(q) || f[2].toLowerCase().includes(q) || f[3].toLowerCase().includes(q))
+      );
+      document.getElementById("faultsBody").innerHTML = filtered.map(f => `
+        <tr>
+          <td><span class="code-badge">${f[0]}</span></td>
+          <td>${f[1]}</td>
+          <td>${f[2]}</td>
+          <td style="color:var(--muted)">${f[3]}</td>
+        </tr>
+      `).join("");
+    }
+
+    const backupTables = {
+      "24V": {
+        "100": [[300,449],[600,222],[900,124],[1200,95],[1500,68],[1800,56],[2100,48],[2400,35],[2700,31],[3200,28],[3600,25],[4200,22]],
+        "200": [[300,1100],[600,525],[900,303],[1200,227],[1500,164],[1800,126],[2100,108],[2400,94],[2700,74],[3200,67],[3600,60],[4200,53]]
+      },
+      "48V": {
+        "100": [[500,613],[1000,268],[1500,158],[2000,111],[2500,90],[3200,76],[3500,65],[4000,50],[4500,44],[5000,40],[6200,36]],
+        "200": [[500,1288],[1000,613],[1500,402],[2000,271],[2500,215],[3200,182],[3500,141],[4000,112],[4500,100],[5000,90],[6200,80]]
+      }
+    };
+
+    function calcBackup() {
+      const sys = document.getElementById("bkModel").value;
+      const ah = document.getElementById("bkAh").value;
+      const load = Number(document.getElementById("bkLoad").value) || 500;
+      const pts = backupTables[sys][ah];
+      let mins = 0;
+      if (load <= pts[0][0]) {
+        mins = Math.round(pts[0][1] * (pts[0][0] / Math.max(50, load)));
+      } else if (load >= pts[pts.length - 1][0]) {
+        mins = pts[pts.length - 1][1];
+      } else {
+        for (let i = 0; i < pts.length - 1; i++) {
+          const [w1, m1] = pts[i], [w2, m2] = pts[i + 1];
+          if (load >= w1 && load <= w2) {
+            mins = Math.round(m1 + ((m2 - m1) * (load - w1)) / (w2 - w1));
+            break;
+          }
+        }
+      }
+      document.getElementById("bkMinutes").textContent = `${mins} min`;
+      document.getElementById("bkHours").textContent = `${(mins / 60).toFixed(1)} hrs`;
+    }
+
+    updateSettings();
+    renderFaults();
+    calcBackup();
+  </script>
+</body>
+</html>
+```[cite: 1]
